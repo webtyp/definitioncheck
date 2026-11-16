@@ -17,3 +17,5 @@
 | [TestCheckRules_OnlyOneRevision](../tests/revision_test.go) | CheckRules OnlyOneRevision |
 | [TestCheckRules_RevisionCannotBeThePrimaryKey](../tests/revision_test.go) | CheckRules RevisionCannotBeThePrimaryKey |
 | [TestCheckRules_NoRevisionIsFine](../tests/revision_test.go) | CheckRules NoRevisionIsFine |
+| [TestRules_TextSearchNameIsReserved](../tests/rules_test.go) | A field named text_search is refused. |
+| [TestRules_ListsOnlyAfterSearchNeedsRead](../tests/rules_test.go) | ListsOnlyAfterSearch without Read in Allow is refused. |

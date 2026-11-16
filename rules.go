@@ -6,6 +6,8 @@ import (
 )
 
 const (
+	errTextSearchReserved = "text_search is the column the framework keeps for search; rename the field: "
+	errSearchFirstNoRead  = "ListsOnlyAfterSearch needs Read in Allow: "
 	errRuleUndeclared = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
 	errRuleNotAllowed = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
 	errMFANotAllowed  = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
@@ -43,6 +45,14 @@ func CheckRules(def model.Definition) error {
 	}
 	if def.Wire && def.Allow != 0 && (def.Allow != model.Read || def.Rules.Read != model.AddMyBusinessRule) {
 		return fmt.Err(errWireRead, def.Name)
+	}
+	if def.ListsOnlyAfterSearch && !def.Allow.Has(model.Read) {
+		return fmt.Err(errSearchFirstNoRead + def.Name)
+	}
+	for _, f := range def.Fields {
+		if f.Name == model.FieldTextSearch {
+			return fmt.Err(errTextSearchReserved + def.Name + "." + f.Name)
+		}
 	}
 	return checkRevision(def)
 }

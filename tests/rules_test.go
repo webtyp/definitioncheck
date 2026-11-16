@@ -120,3 +120,22 @@ func TestCheckRules_MFAMustBeAllowed(t *testing.T) {
 		t.Errorf("expected nil error for MFA 0, got %v", err)
 	}
 }
+
+func TestRules_TextSearchNameIsReserved(t *testing.T) {
+	def := model.Definition{Name: "patient", Allow: model.Read, Rules: model.Rules{Read: model.HaveNoBusinessRule},
+		Fields: model.Fields{{Name: "text_search", Type: model.Text()}}}
+	err := definitioncheck.CheckRules(def)
+	want := "text_search is the column the framework keeps for search; rename the field: patient.text_search"
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}
+
+func TestRules_ListsOnlyAfterSearchNeedsRead(t *testing.T) {
+	def := model.Definition{Name: "patient", Allow: model.Create, Rules: model.Rules{Create: model.HaveNoBusinessRule}, ListsOnlyAfterSearch: true}
+	err := definitioncheck.CheckRules(def)
+	want := "ListsOnlyAfterSearch needs Read in Allow: patient"
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}
