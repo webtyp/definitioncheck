@@ -8,17 +8,22 @@ import (
 const (
 	errTextSearchReserved = "text_search is the column the framework keeps for search; rename the field: "
 	errSearchFirstNoRead  = "ListsOnlyAfterSearch needs Read in Allow: "
-	errRuleUndeclared = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
-	errRuleNotAllowed = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
-	errMFANotAllowed  = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
-	errWireRead       = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
-	errRevisionKind   = "a Revision field must be an integer (model.Int()): "
-	errRevisionTwice  = "an entity can have only one Revision field: "
-	errRevisionKey    = "the primary key cannot be the Revision field: "
+	errRuleUndeclared     = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
+	errRuleNotAllowed     = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
+	errMFANotAllowed      = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
+	errOfferedNotAllowed  = "OfferedToAgents lists an action that Allow does not offer; add it to Allow or remove it from OfferedToAgents: "
+	errOfferedNeedsMFA    = "an agent cannot give a second factor, so an MFA action cannot be offered to agents; remove it from OfferedToAgents or from MFA: "
+	errAsksNotOffered     = "AgentAsksFirst lists an action that OfferedToAgents does not offer; add it to OfferedToAgents or remove it from AgentAsksFirst: "
+	errDeleteUnasked      = "deleting through an agent needs the person to confirm first; add model.Delete to AgentAsksFirst: "
+	errWireRead           = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
+	errRevisionKind       = "a Revision field must be an integer (model.Int()): "
+	errRevisionTwice      = "an entity can have only one Revision field: "
+	errRevisionKey        = "the primary key cannot be the Revision field: "
 )
 
 // CheckRules refuses a Definition whose Rules and Allow disagree: an allowed action with no rule, a rule for an action
-// that is not allowed, an MFA action that is not allowed, or a Wire model that is not exactly Read with its own rule.
+// that is not allowed, an MFA action that is not allowed, an action offered to agents that is not allowed or needs MFA,
+// an agent confirmation for an action not offered, an offered Delete the agent need not confirm, or a Wire model that is not exactly Read with its own rule.
 // It names the model and the actions (as CRUD letters).
 //
 //	if err := definitioncheck.CheckRules(PatientModel); err != nil { return err }
@@ -43,6 +48,9 @@ func CheckRules(def model.Definition) error {
 	if extra := def.MFA &^ def.Allow; extra != 0 {
 		return fmt.Err(errMFANotAllowed, def.Name+" ("+extra.String()+")")
 	}
+	if err := checkAgents(def); err != nil {
+		return err
+	}
 	if def.Wire && def.Allow != 0 && (def.Allow != model.Read || def.Rules.Read != model.AddMyBusinessRule) {
 		return fmt.Err(errWireRead, def.Name)
 	}
@@ -55,6 +63,23 @@ func CheckRules(def model.Definition) error {
 		}
 	}
 	return checkRevision(def)
+}
+
+// checkAgents refuses an OfferedToAgents or AgentAsksFirst that disagrees with Allow, MFA or each other.
+func checkAgents(def model.Definition) error {
+	if extra := def.OfferedToAgents &^ def.Allow; extra != 0 {
+		return fmt.Err(errOfferedNotAllowed, def.Name+" ("+extra.String()+")")
+	}
+	if both := def.OfferedToAgents & def.MFA; both != 0 {
+		return fmt.Err(errOfferedNeedsMFA, def.Name+" ("+both.String()+")")
+	}
+	if extra := def.AgentAsksFirst &^ def.OfferedToAgents; extra != 0 {
+		return fmt.Err(errAsksNotOffered, def.Name+" ("+extra.String()+")")
+	}
+	if def.OfferedToAgents.Has(model.Delete) && !def.AgentAsksFirst.Has(model.Delete) {
+		return fmt.Err(errDeleteUnasked, def.Name)
+	}
+	return nil
 }
 
 // checkRevision refuses a Revision field that is not an integer, a second one, or one that is the primary key.

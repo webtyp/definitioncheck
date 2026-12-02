@@ -139,3 +139,56 @@ func TestRules_ListsOnlyAfterSearchNeedsRead(t *testing.T) {
 		t.Errorf("err = %v, want %q", err, want)
 	}
 }
+
+func TestCheckRules_AgentDeclarations(t *testing.T) {
+	cases := []struct {
+		name               string
+		allow              model.Action
+		offered, asks, mfa model.Action
+		wantErr            string // "" = must pass
+	}{
+		{"nothing offered passes", model.AllActions, 0, 0, 0, ""},
+		{"all offered, delete asks first", model.AllActions, model.AllActions, model.Delete, 0, ""},
+		{"offered must be allowed", model.Read, model.Read | model.Update, 0, 0, "Allow does not offer"},
+		{"offered cannot need MFA", model.AllActions, model.Update, 0, model.Update, "cannot give a second factor"},
+		{"asks first must be offered", model.AllActions, model.Read, model.Update, 0, "OfferedToAgents does not offer"},
+		{"offered delete must ask first", model.AllActions, model.Read | model.Delete, 0, 0, "add model.Delete to AgentAsksFirst"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			def := patientDef(c.allow, model.Rules{})
+			def.OfferedToAgents, def.AgentAsksFirst, def.MFA = c.offered, c.asks, c.mfa
+			for _, a := range [...]model.Action{model.Create, model.Read, model.Update, model.Delete} {
+				if c.allow.Has(a) {
+					setRule(&def.Rules, a)
+				}
+			}
+			err := definitioncheck.CheckRules(def)
+			if c.wantErr == "" {
+				if err != nil {
+					t.Fatalf("expected nil, got %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("expected error containing %q, got nil", c.wantErr)
+			}
+			if msg := err.Error(); !strings.Contains(msg, c.wantErr) || !strings.Contains(msg, "patient") {
+				t.Errorf("error %q must contain %q and the model name", msg, c.wantErr)
+			}
+		})
+	}
+}
+
+func setRule(r *model.Rules, a model.Action) {
+	switch a {
+	case model.Create:
+		r.Create = model.HaveNoBusinessRule
+	case model.Read:
+		r.Read = model.HaveNoBusinessRule
+	case model.Update:
+		r.Update = model.HaveNoBusinessRule
+	case model.Delete:
+		r.Delete = model.HaveNoBusinessRule
+	}
+}

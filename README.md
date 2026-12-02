@@ -1,7 +1,7 @@
 # definitioncheck
 <img src="docs/img/badges.svg">
 
-Judges a [`model.Definition`](https://github.com/webtyp/model)'s `Rules` and `MFA`, and a [`model.ModuleDefinition`](https://github.com/webtyp/model): the single judge called by [`definitionc`](https://github.com/webtyp/definitionc) and [`crud`](https://github.com/webtyp/crud).
+Judges a [`model.Definition`](https://github.com/webtyp/model)'s `Rules`, `MFA`, `OfferedToAgents` and `AgentAsksFirst`, and a [`model.ModuleDefinition`](https://github.com/webtyp/model): the single judge called by [`definitionc`](https://github.com/webtyp/definitionc) and [`crud`](https://github.com/webtyp/crud).
 
 ## Why This Exists
 
@@ -26,7 +26,7 @@ In webtyp, the [`model`](https://github.com/webtyp/model) library defines data s
 
 ### Step 1: Validate entity rules with CheckRules
 
-Goal: Verify that an entity's declared rules and MFA actions strictly match its allowed CRUD operations.
+Goal: Verify that an entity's declared rules, MFA actions and actions offered to agents strictly match its allowed CRUD operations (an offered Delete must be in AgentAsksFirst; an MFA action is never offered).
 
 ```go
 package main
