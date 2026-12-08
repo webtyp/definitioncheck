@@ -192,3 +192,21 @@ func setRule(r *model.Rules, a model.Action) {
 		r.Delete = model.HaveNoBusinessRule
 	}
 }
+
+func TestCheckRules_StaffAlsoDeletesNeedsItsOwnDeleteRule(t *testing.T) {
+	ok := patientDef(model.Read|model.Delete, model.Rules{Read: model.HaveNoBusinessRule, Delete: model.AddMyBusinessRule})
+	ok.StaffAlsoDeletes = true
+	if err := definitioncheck.CheckRules(ok); err != nil {
+		t.Fatalf("Delete with its own rule: want nil, got %v", err)
+	}
+	noRule := patientDef(model.Read|model.Delete, model.Rules{Read: model.HaveNoBusinessRule, Delete: model.HaveNoBusinessRule})
+	noRule.StaffAlsoDeletes = true
+	if err := definitioncheck.CheckRules(noRule); err == nil || !strings.Contains(err.Error(), "StaffAlsoDeletes") {
+		t.Fatalf("Delete without its own rule: want the StaffAlsoDeletes error, got %v", err)
+	}
+	noDelete := patientDef(model.Read, model.Rules{Read: model.HaveNoBusinessRule})
+	noDelete.StaffAlsoDeletes = true
+	if err := definitioncheck.CheckRules(noDelete); err == nil || !strings.Contains(err.Error(), "StaffAlsoDeletes") {
+		t.Fatalf("no Delete in Allow: want the StaffAlsoDeletes error, got %v", err)
+	}
+}

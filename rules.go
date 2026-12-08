@@ -16,6 +16,7 @@ const (
 	errAsksNotOffered     = "AgentAsksFirst lists an action that OfferedToAgents does not offer; add it to OfferedToAgents or remove it from AgentAsksFirst: "
 	errDeleteUnasked      = "deleting through an agent needs the person to confirm first; add model.Delete to AgentAsksFirst: "
 	errWireRead           = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
+	errStaffDeleteNoRule  = "StaffAlsoDeletes needs Delete in Allow with its own rule (Rules: Delete: model.AddMyBusinessRule), which says when the staff may delete: "
 	errRevisionKind       = "a Revision field must be an integer (model.Int()): "
 	errRevisionTwice      = "an entity can have only one Revision field: "
 	errRevisionKey        = "the primary key cannot be the Revision field: "
@@ -23,7 +24,7 @@ const (
 
 // CheckRules refuses a Definition whose Rules and Allow disagree: an allowed action with no rule, a rule for an action
 // that is not allowed, an MFA action that is not allowed, an action offered to agents that is not allowed or needs MFA,
-// an agent confirmation for an action not offered, an offered Delete the agent need not confirm, or a Wire model that is not exactly Read with its own rule.
+// an agent confirmation for an action not offered, an offered Delete the agent need not confirm, a StaffAlsoDeletes without its own Delete rule, or a Wire model that is not exactly Read with its own rule.
 // It names the model and the actions (as CRUD letters).
 //
 //	if err := definitioncheck.CheckRules(PatientModel); err != nil { return err }
@@ -53,6 +54,9 @@ func CheckRules(def model.Definition) error {
 	}
 	if def.Wire && def.Allow != 0 && (def.Allow != model.Read || def.Rules.Read != model.AddMyBusinessRule) {
 		return fmt.Err(errWireRead, def.Name)
+	}
+	if def.StaffAlsoDeletes && (!def.Allow.Has(model.Delete) || def.Rules.Delete != model.AddMyBusinessRule) {
+		return fmt.Err(errStaffDeleteNoRule + def.Name)
 	}
 	if def.ListsOnlyAfterSearch && !def.Allow.Has(model.Read) {
 		return fmt.Err(errSearchFirstNoRead + def.Name)

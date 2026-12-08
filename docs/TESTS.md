@@ -3,6 +3,7 @@
 | Test | Rule |
 |---|---|
 | [TestCheckRules_AllowedActionMustBeDeclared](../tests/rules_test.go) | CheckRules AllowedActionMustBeDeclared |
+| [TestCheckRules_StaffAlsoDeletesNeedsItsOwnDeleteRule](../tests/rules_test.go) | StaffAlsoDeletes needs Delete in Allow with AddMyBusinessRule, the rule that says when the staff may delete |
 | [TestCheckRules_DeclaredActionMustBeAllowed](../tests/rules_test.go) | CheckRules DeclaredActionMustBeAllowed |
 | [TestCheckRules_CompleteDeclarationPasses](../tests/rules_test.go) | CheckRules CompleteDeclarationPasses |
 | [TestCheckRules_NothingAllowedNeedsNoRules](../tests/rules_test.go) | CheckRules NothingAllowedNeedsNoRules |
