@@ -21,3 +21,9 @@
 | [TestCheckRules_NoRevisionIsFine](../tests/revision_test.go) | CheckRules NoRevisionIsFine |
 | [TestRules_TextSearchNameIsReserved](../tests/rules_test.go) | A field named text_search is refused. |
 | [TestRules_ListsOnlyAfterSearchNeedsRead](../tests/rules_test.go) | ListsOnlyAfterSearch without Read in Allow is refused. |
+| [TestCheckRules_EncryptedTextPasses](../tests/encrypted_test.go) | EncryptedOnDevice on a text field passes |
+| [TestCheckRules_EncryptedBlobPasses](../tests/encrypted_test.go) | EncryptedOnDevice on a blob field passes |
+| [TestCheckRules_EncryptedMustBeTextOrBlob](../tests/encrypted_test.go) | EncryptedOnDevice on a non-text/blob field is refused |
+| [TestCheckRules_EncryptedNotTheKey](../tests/encrypted_test.go) | EncryptedOnDevice on the primary key is refused |
+| [TestCheckRules_EncryptedNotUnique](../tests/encrypted_test.go) | EncryptedOnDevice on a unique field is refused |
+| [TestCheckRules_EncryptedNotAForeignKey](../tests/encrypted_test.go) | EncryptedOnDevice on a foreign key is refused |

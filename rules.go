@@ -20,6 +20,10 @@ const (
 	errRevisionKind       = "a Revision field must be an integer (model.Int()): "
 	errRevisionTwice      = "an entity can have only one Revision field: "
 	errRevisionKey        = "the primary key cannot be the Revision field: "
+	errEncryptedKind      = "a field encrypted on the device must be text or blob: "
+	errEncryptedKey       = "the primary key cannot be encrypted on the device (rows are found by it): "
+	errEncryptedUnique    = "a unique field cannot be encrypted on the device (each seal differs, so uniqueness cannot be checked): "
+	errEncryptedRef       = "a foreign key cannot be encrypted on the device (rows are joined by it): "
 )
 
 // CheckRules refuses a Definition whose Rules and Allow disagree: an allowed action with no rule, a rule for an action
@@ -66,7 +70,10 @@ func CheckRules(def model.Definition) error {
 			return fmt.Err(errTextSearchReserved + def.Name + "." + f.Name)
 		}
 	}
-	return checkRevision(def)
+	if err := checkRevision(def); err != nil {
+		return err
+	}
+	return checkEncryptedOnDevice(def)
 }
 
 // checkAgents refuses an OfferedToAgents or AgentAsksFirst that disagrees with Allow, MFA or each other.
@@ -102,6 +109,28 @@ func checkRevision(def model.Definition) error {
 		}
 		if found > 1 {
 			return fmt.Err(errRevisionTwice + def.Name)
+		}
+	}
+	return nil
+}
+
+// checkEncryptedOnDevice refuses EncryptedOnDevice on a field that is not text or blob, the key, a unique field or a
+// foreign key.
+func checkEncryptedOnDevice(def model.Definition) error {
+	for _, f := range def.Fields {
+		if !f.IsEncryptedOnDevice() {
+			continue
+		}
+		name := def.Name + "." + f.Name
+		switch {
+		case f.Type.Storage() != model.FieldText && f.Type.Storage() != model.FieldBlob:
+			return fmt.Err(errEncryptedKind + name)
+		case f.IsPK():
+			return fmt.Err(errEncryptedKey + name)
+		case f.IsUnique():
+			return fmt.Err(errEncryptedUnique + name)
+		case f.Ref != nil:
+			return fmt.Err(errEncryptedRef + name)
 		}
 	}
 	return nil
