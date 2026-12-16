@@ -27,3 +27,9 @@
 | [TestCheckRules_EncryptedNotTheKey](../tests/encrypted_test.go) | EncryptedOnDevice on the primary key is refused |
 | [TestCheckRules_EncryptedNotUnique](../tests/encrypted_test.go) | EncryptedOnDevice on a unique field is refused |
 | [TestCheckRules_EncryptedNotAForeignKey](../tests/encrypted_test.go) | EncryptedOnDevice on a foreign key is refused |
+| [TestCheckRules_IndexesValidPasses](../tests/indexes_test.go) | Valid Index declarations pass |
+| [TestCheckRules_IndexNoFields](../tests/indexes_test.go) | An Index without fields is refused |
+| [TestCheckRules_IndexUnknownField](../tests/indexes_test.go) | An Index naming an unknown field is refused |
+| [TestCheckRules_IndexDuplicateField](../tests/indexes_test.go) | An Index repeating a field is refused |
+| [TestCheckRules_IndexRepeated](../tests/indexes_test.go) | Two Indexes with the same fields are refused |
+| [TestCheckRules_IndexNameTooLong](../tests/indexes_test.go) | An Index name longer than 63 characters is refused |

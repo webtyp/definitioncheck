@@ -20,10 +20,17 @@ const (
 	errRevisionKind       = "a Revision field must be an integer (model.Int()): "
 	errRevisionTwice      = "an entity can have only one Revision field: "
 	errRevisionKey        = "the primary key cannot be the Revision field: "
-	errEncryptedKind      = "a field encrypted on the device must be text or blob: "
-	errEncryptedKey       = "the primary key cannot be encrypted on the device (rows are found by it): "
-	errEncryptedUnique    = "a unique field cannot be encrypted on the device (each seal differs, so uniqueness cannot be checked): "
-	errEncryptedRef       = "a foreign key cannot be encrypted on the device (rows are joined by it): "
+	errEncryptedKind       = "a field encrypted on the device must be text or blob: "
+	errEncryptedKey        = "the primary key cannot be encrypted on the device (rows are found by it): "
+	errEncryptedUnique     = "a unique field cannot be encrypted on the device (each seal differs, so uniqueness cannot be checked): "
+	errEncryptedRef        = "a foreign key cannot be encrypted on the device (rows are joined by it): "
+	errIndexNoFields       = "an Index needs at least one field: "
+	errIndexUnknownField   = "an Index names a field the Definition does not have: "
+	errIndexDuplicateField = "an Index repeats a field: "
+	errIndexRepeated       = "two Indexes have the same fields: "
+	errIndexNameTooLong    = "an Index name is longer than 63 characters (PostgreSQL's limit), use fewer fields: "
+	maxIndexNameLen        = 63
+	indexFieldCommaSep     = ", "
 )
 
 // CheckRules refuses a Definition whose Rules and Allow disagree: an allowed action with no rule, a rule for an action
@@ -73,7 +80,10 @@ func CheckRules(def model.Definition) error {
 	if err := checkRevision(def); err != nil {
 		return err
 	}
-	return checkEncryptedOnDevice(def)
+	if err := checkEncryptedOnDevice(def); err != nil {
+		return err
+	}
+	return checkIndexes(def)
 }
 
 // checkAgents refuses an OfferedToAgents or AgentAsksFirst that disagrees with Allow, MFA or each other.
@@ -134,4 +144,44 @@ func checkEncryptedOnDevice(def model.Definition) error {
 		}
 	}
 	return nil
+}
+
+// checkIndexes refuses empty, unknown, duplicate-field, repeated, or over-63-char index declarations.
+func checkIndexes(def model.Definition) error {
+	for i, ix := range def.Indexes {
+		if len(ix.Fields) == 0 {
+			return fmt.Err(errIndexNoFields + def.Name)
+		}
+		for j, col := range ix.Fields {
+			if _, ok := def.Field(col); !ok {
+				return fmt.Err(errIndexUnknownField + def.Name + "." + col)
+			}
+			for k := 0; k < j; k++ {
+				if ix.Fields[k] == col {
+					return fmt.Err(errIndexDuplicateField + def.Name + "." + col)
+				}
+			}
+		}
+		for p := 0; p < i; p++ {
+			if sameStringSlice(def.Indexes[p].Fields, ix.Fields) {
+				return fmt.Err(errIndexRepeated + def.Name + " (" + fmt.JoinSlice(ix.Fields, indexFieldCommaSep) + ")")
+			}
+		}
+		if name := model.IndexName(def.Name, ix); len(name) > maxIndexNameLen {
+			return fmt.Err(errIndexNameTooLong + name)
+		}
+	}
+	return nil
+}
+
+func sameStringSlice(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
