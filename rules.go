@@ -6,20 +6,20 @@ import (
 )
 
 const (
-	errTextSearchReserved = "text_search is the column the framework keeps for search; rename the field: "
-	errSearchFirstNoRead  = "ListsOnlyAfterSearch needs Read in Allow: "
-	errRuleUndeclared     = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
-	errRuleNotAllowed     = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
-	errMFANotAllowed      = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
-	errOfferedNotAllowed  = "OfferedToAgents lists an action that Allow does not offer; add it to Allow or remove it from OfferedToAgents: "
-	errOfferedNeedsMFA    = "an agent cannot give a second factor, so an MFA action cannot be offered to agents; remove it from OfferedToAgents or from MFA: "
-	errAsksNotOffered     = "AgentAsksFirst lists an action that OfferedToAgents does not offer; add it to OfferedToAgents or remove it from AgentAsksFirst: "
-	errDeleteUnasked      = "deleting through an agent needs the person to confirm first; add model.Delete to AgentAsksFirst: "
-	errWireRead           = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
-	errStaffDeleteNoRule  = "StaffAlsoDeletes needs Delete in Allow with its own rule (Rules: Delete: model.AddMyBusinessRule), which says when the staff may delete: "
-	errRevisionKind       = "a Revision field must be an integer (model.Int()): "
-	errRevisionTwice      = "an entity can have only one Revision field: "
-	errRevisionKey        = "the primary key cannot be the Revision field: "
+	errTextSearchReserved  = "text_search is the column the framework keeps for search; rename the field: "
+	errSearchFirstNoRead   = "ListsOnlyAfterSearch needs Read in Allow: "
+	errRuleUndeclared      = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
+	errRuleNotAllowed      = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
+	errMFANotAllowed       = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
+	errOfferedNotAllowed   = "OfferedToAgents lists an action that Allow does not offer; add it to Allow or remove it from OfferedToAgents: "
+	errOfferedNeedsMFA     = "an agent cannot give a second factor, so an MFA action cannot be offered to agents; remove it from OfferedToAgents or from MFA: "
+	errAsksNotOffered      = "AgentAsksFirst lists an action that OfferedToAgents does not offer; add it to OfferedToAgents or remove it from AgentAsksFirst: "
+	errDeleteUnasked       = "deleting through an agent needs the person to confirm first; add model.Delete to AgentAsksFirst: "
+	errWireRead            = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
+	errStaffDeleteNoRule   = "StaffAlsoDeletes needs Delete in Allow with its own rule (Rules: Delete: model.AddMyBusinessRule), which says when the staff may delete: "
+	errRevisionKind        = "a Revision field must be an integer (model.Int()): "
+	errRevisionTwice       = "an entity can have only one Revision field: "
+	errRevisionKey         = "the primary key cannot be the Revision field: "
 	errEncryptedKind       = "a field encrypted on the device must be text or blob: "
 	errEncryptedKey        = "the primary key cannot be encrypted on the device (rows are found by it): "
 	errEncryptedUnique     = "a unique field cannot be encrypted on the device (each seal differs, so uniqueness cannot be checked): "
@@ -30,6 +30,7 @@ const (
 	errIndexRepeated       = "two Indexes have the same fields: "
 	errIndexNameTooLong    = "an Index name is longer than 63 characters (PostgreSQL's limit), use fewer fields: "
 	maxIndexNameLen        = 63
+	errNestedInTable       = "a table column holds one value: a nested struct or list cannot be stored; keep it out of the stored entity (send one row per item, or a child table with a foreign key): "
 	indexFieldCommaSep     = ", "
 )
 
@@ -81,6 +82,9 @@ func CheckRules(def model.Definition) error {
 		return err
 	}
 	if err := checkEncryptedOnDevice(def); err != nil {
+		return err
+	}
+	if err := checkNestedInTable(def); err != nil {
 		return err
 	}
 	return checkIndexes(def)
@@ -144,6 +148,34 @@ func checkEncryptedOnDevice(def model.Definition) error {
 		}
 	}
 	return nil
+}
+
+// checkNestedInTable refuses a model.Struct or model.StructSlice field in an entity with a table (a field with DB, not
+// Wire): the database driver cannot store it and the write fails only in production, with an internal error (the
+// in-memory store of the tests accepts it). Read models and Wire messages may nest.
+func checkNestedInTable(def model.Definition) error {
+	if def.Wire || !hasTable(def) {
+		return nil
+	}
+	for _, f := range def.Fields {
+		if f.Type == nil {
+			continue
+		}
+		if st := f.Type.Storage(); st == model.FieldStruct || st == model.FieldStructSlice {
+			return fmt.Err(errNestedInTable + def.Name + "." + f.Name)
+		}
+	}
+	return nil
+}
+
+// hasTable reports whether the Definition is stored: some field declares DB (its key), as definitionc decides.
+func hasTable(def model.Definition) bool {
+	for _, f := range def.Fields {
+		if f.DB != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // checkIndexes refuses empty, unknown, duplicate-field, repeated, or over-63-char index declarations.

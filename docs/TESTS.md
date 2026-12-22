@@ -10,6 +10,8 @@
 | [TestCheckRules_WireModelOnlyReadsThroughItsRule](../tests/rules_test.go) | CheckRules WireModelOnlyReadsThroughItsRule |
 | [TestCheckRules_MFAMustBeAllowed](../tests/rules_test.go) | CheckRules MFAMustBeAllowed |
 | [TestCheckRules_AgentDeclarations](../tests/rules_test.go) | CheckRules: offered to agents ⊆ Allow, no MFA, AgentAsksFirst ⊆ offered, offered Delete asks first |
+| [TestCheckRules_NestedListInATableIsRefused](../tests/nested_test.go) | An entity with a table cannot hold a model.Struct or model.StructSlice field: the database cannot store it |
+| [TestCheckRules_NestedListInAReadModelPasses](../tests/nested_test.go) | A read model (no table) may nest |
 | [TestCheckModule_Valid](../tests/module_test.go) | CheckModule Valid |
 | [TestCheckModule_NameRequired](../tests/module_test.go) | CheckModule NameRequired |
 | [TestCheckModule_EntityTwice](../tests/module_test.go) | CheckModule EntityTwice |
