@@ -210,3 +210,20 @@ func TestCheckRules_StaffAlsoDeletesNeedsItsOwnDeleteRule(t *testing.T) {
 		t.Fatalf("no Delete in Allow: want the StaffAlsoDeletes error, got %v", err)
 	}
 }
+
+// A child listed in its parent's form whose reads have no rule of their own showed, under every parent, the rows of
+// all parents: crud narrows a read to one parent only through the entity's Search.
+func TestCheckRules_ChildShownInParentFormNeedsItsOwnReadRule(t *testing.T) {
+	photoDef := func(read model.RuleMode) model.Definition {
+		def := patientDef(model.Read, model.Rules{Read: read})
+		def.Name = "photo"
+		def.Fields = append(def.Fields, model.Field{Name: "section_id", Type: model.Text(), Ref: &model.Definition{Name: "section"}, ShownInParentForm: true})
+		return def
+	}
+	if err := definitioncheck.CheckRules(photoDef(model.AddMyBusinessRule)); err != nil {
+		t.Fatalf("child with its own Read rule: want nil, got %v", err)
+	}
+	if err := definitioncheck.CheckRules(photoDef(model.HaveNoBusinessRule)); err == nil || !strings.Contains(err.Error(), "photo.section_id") {
+		t.Fatalf("child without its own Read rule: want the error naming photo.section_id, got %v", err)
+	}
+}

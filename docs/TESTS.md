@@ -35,3 +35,5 @@
 | [TestCheckRules_IndexDuplicateField](../tests/indexes_test.go) | An Index repeating a field is refused |
 | [TestCheckRules_IndexRepeated](../tests/indexes_test.go) | Two Indexes with the same fields are refused |
 | [TestCheckRules_IndexNameTooLong](../tests/indexes_test.go) | An Index name longer than 63 characters is refused |
+| [TestCheckRules_ValidatesPublicVisibility](../tests/public_test.go) | CheckRules enforces PublicKind/PublicRole consistency and rejects EncryptedOnDevice + PublicRole |
+| [TestCheckRules_ChildShownInParentFormNeedsItsOwnReadRule](../tests/rules_test.go) | A ShownInParentForm child without its own Read rule (Search narrowing to the parent) is refused |

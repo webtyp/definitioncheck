@@ -17,6 +17,7 @@ const (
 	errDeleteUnasked       = "deleting through an agent needs the person to confirm first; add model.Delete to AgentAsksFirst: "
 	errWireRead            = "a Wire model has no table, so it can only allow Read, answered by its own rule (Rules: Read: model.AddMyBusinessRule): "
 	errStaffDeleteNoRule   = "StaffAlsoDeletes needs Delete in Allow with its own rule (Rules: Delete: model.AddMyBusinessRule), which says when the staff may delete: "
+	errChildReadNoRule     = "a field ShownInParentForm lists this table's rows inside the parent's form, but crud narrows a read to one parent only through the entity's own Search rule; set Rules: Read: model.AddMyBusinessRule and return storage.Eq(<field>, filter.<Field>) in Search, or every parent shows the rows of all: "
 	errRevisionKind        = "a Revision field must be an integer (model.Int()): "
 	errRevisionTwice       = "an entity can have only one Revision field: "
 	errRevisionKey         = "the primary key cannot be the Revision field: "
@@ -36,7 +37,8 @@ const (
 
 // CheckRules refuses a Definition whose Rules and Allow disagree: an allowed action with no rule, a rule for an action
 // that is not allowed, an MFA action that is not allowed, an action offered to agents that is not allowed or needs MFA,
-// an agent confirmation for an action not offered, an offered Delete the agent need not confirm, a StaffAlsoDeletes without its own Delete rule, or a Wire model that is not exactly Read with its own rule.
+// an agent confirmation for an action not offered, an offered Delete the agent need not confirm, a StaffAlsoDeletes without its own Delete rule, a child shown in its
+// parent's form whose reads are not narrowed by its own Read rule, or a Wire model that is not exactly Read with its own rule.
 // It names the model and the actions (as CRUD letters).
 //
 //	if err := definitioncheck.CheckRules(PatientModel); err != nil { return err }
@@ -70,6 +72,9 @@ func CheckRules(def model.Definition) error {
 	if def.StaffAlsoDeletes && (!def.Allow.Has(model.Delete) || def.Rules.Delete != model.AddMyBusinessRule) {
 		return fmt.Err(errStaffDeleteNoRule + def.Name)
 	}
+	if err := checkChildRead(def); err != nil {
+		return err
+	}
 	if def.ListsOnlyAfterSearch && !def.Allow.Has(model.Read) {
 		return fmt.Err(errSearchFirstNoRead + def.Name)
 	}
@@ -85,6 +90,9 @@ func CheckRules(def model.Definition) error {
 		return err
 	}
 	if err := checkNestedInTable(def); err != nil {
+		return err
+	}
+	if err := model.ValidatePublic(def); err != nil {
 		return err
 	}
 	return checkIndexes(def)
@@ -103,6 +111,21 @@ func checkAgents(def model.Definition) error {
 	}
 	if def.OfferedToAgents.Has(model.Delete) && !def.AgentAsksFirst.Has(model.Delete) {
 		return fmt.Err(errDeleteUnasked, def.Name)
+	}
+	return nil
+}
+
+// checkChildRead refuses a ShownInParentForm field on an entity whose reads have no rule of their own: crud applies
+// the parent's id the form sends only through the entity's Search, so without one each parent lists every row of
+// the table, and nothing fails (a test with one parent passes).
+func checkChildRead(def model.Definition) error {
+	if def.Rules.Read == model.AddMyBusinessRule {
+		return nil
+	}
+	for _, f := range def.Fields {
+		if f.ShownInParentForm {
+			return fmt.Err(errChildReadNoRule, def.Name+"."+f.Name)
+		}
 	}
 	return nil
 }
