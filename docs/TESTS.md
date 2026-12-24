@@ -23,6 +23,7 @@
 | [TestCheckRules_NoRevisionIsFine](../tests/revision_test.go) | CheckRules NoRevisionIsFine |
 | [TestRules_TextSearchNameIsReserved](../tests/rules_test.go) | A field named text_search is refused. |
 | [TestRules_ListsOnlyAfterSearchNeedsRead](../tests/rules_test.go) | ListsOnlyAfterSearch without Read in Allow is refused. |
+| [TestRules_OneRecordPerTenantNeedsCreateReadAndUpdate](../tests/rules_test.go) | OneRecordPerTenant without Create, Read and Update in Allow is refused; with them it passes. |
 | [TestCheckRules_EncryptedTextPasses](../tests/encrypted_test.go) | EncryptedOnDevice on a text field passes |
 | [TestCheckRules_EncryptedBlobPasses](../tests/encrypted_test.go) | EncryptedOnDevice on a blob field passes |
 | [TestCheckRules_EncryptedMustBeTextOrBlob](../tests/encrypted_test.go) | EncryptedOnDevice on a non-text/blob field is refused |

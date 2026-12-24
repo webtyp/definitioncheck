@@ -30,7 +30,8 @@ By concentrating validation in one isomorphic library, rule invariants (such as 
 2. **Orphan Rule Check**: If an action is declared in `def.Rules` but omitted from `def.Allow`, returns `errRuleNotAllowed`.
 3. **MFA Alignment Check**: Computes `def.MFA &^ def.Allow`. If any MFA action is configured that is not allowed, returns `errMFANotAllowed`.
 4. **Wire Model Invariant**: If `def.Wire` is true and `def.Allow` is non-zero, verifies that `def.Allow == model.Read` and `def.Rules.Read == model.AddMyBusinessRule`. Otherwise returns `errWireRead`.
-5. **Success**: Returns `nil` if all checks pass.
+5. **One record per organization**: `def.OneRecordPerTenant` requires `Create`, `Read` and `Update` in `def.Allow` (the one record must be made, shown and edited); otherwise returns `errOneRecordNoEdit`.
+6. **Success**: Returns `nil` if all checks pass.
 
 ### Flow 2: Module Verification (`CheckModule`)
 

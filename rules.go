@@ -8,6 +8,7 @@ import (
 const (
 	errTextSearchReserved  = "text_search is the column the framework keeps for search; rename the field: "
 	errSearchFirstNoRead   = "ListsOnlyAfterSearch needs Read in Allow: "
+	errOneRecordNoEdit     = "OneRecordPerTenant needs Create, Read and Update in Allow, so the one record can be made, shown and edited: "
 	errRuleUndeclared      = "an allowed action must declare its rule (AddMyBusinessRule or HaveNoBusinessRule) in Rules; add it to Rules: "
 	errRuleNotAllowed      = "Rules declares an action that Allow does not offer; add it to Allow or remove it from Rules: "
 	errMFANotAllowed       = "MFA lists an action that Allow does not offer; add it to Allow or remove it from MFA: "
@@ -77,6 +78,9 @@ func CheckRules(def model.Definition) error {
 	}
 	if def.ListsOnlyAfterSearch && !def.Allow.Has(model.Read) {
 		return fmt.Err(errSearchFirstNoRead + def.Name)
+	}
+	if def.OneRecordPerTenant && !def.Allow.Has(model.Create|model.Read|model.Update) {
+		return fmt.Err(errOneRecordNoEdit + def.Name)
 	}
 	for _, f := range def.Fields {
 		if f.Name == model.FieldTextSearch {

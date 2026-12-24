@@ -140,6 +140,22 @@ func TestRules_ListsOnlyAfterSearchNeedsRead(t *testing.T) {
 	}
 }
 
+// The one record of a table must be possible to make, show and edit.
+func TestRules_OneRecordPerTenantNeedsCreateReadAndUpdate(t *testing.T) {
+	def := model.Definition{Name: "settings", Allow: model.Create | model.Read,
+		Rules: model.Rules{Create: model.HaveNoBusinessRule, Read: model.HaveNoBusinessRule}, OneRecordPerTenant: true}
+	err := definitioncheck.CheckRules(def)
+	want := "OneRecordPerTenant needs Create, Read and Update in Allow, so the one record can be made, shown and edited: settings"
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+	def.Allow |= model.Update
+	def.Rules.Update = model.HaveNoBusinessRule
+	if err := definitioncheck.CheckRules(def); err != nil {
+		t.Errorf("Create, Read and Update allowed: %v", err)
+	}
+}
+
 func TestCheckRules_AgentDeclarations(t *testing.T) {
 	cases := []struct {
 		name               string
